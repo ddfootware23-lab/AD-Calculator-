@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#14263d"><meta name="application-name" content="Adhiraj Price Calculator"><meta name="description" content="Offline business price calculator for discounts, markup and GST."><title>Adhiraj Price Calculator</title>
+<style>
+:root{--navy:#14263d;--blue:#24496c;--orange:#f5a442;--bg:#f3f6fa;--muted:#718096;--line:#e3e9f0}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial, sans-serif;color:#172436}.top{background:linear-gradient(135deg,var(--navy),#254c70);color:white;padding:24px 20px 28px;border-radius:0 0 24px 24px}.brand{font-size:12px;letter-spacing:1.6px;opacity:.75;font-weight:bold}.top h1{font-size:24px;margin:8px 0 4px}.top p{margin:0;color:#d6e2ef;font-size:13px}.wrap{max-width:560px;margin:-12px auto 30px;padding:0 16px}.card{background:white;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 5px 18px #18334c0d}.card h2{font-size:16px;margin:0 0 15px}.fieldgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;font-weight:700}.field input{width:100%;padding:13px 12px;border:1px solid var(--line);border-radius:11px;font-size:18px;font-weight:700;color:#172436;outline:none;background:#fbfcfe}.field input:focus{border-color:#477eac;box-shadow:0 0 0 3px #477eac20}.result{background:#fff2df;border:1px solid #ffe0b5;border-radius:14px;padding:16px;margin-top:14px}.result small{color:#87541b;font-weight:bold;letter-spacing:.6px}.amount{font-size:32px;font-weight:800;color:#422b0c;margin-top:5px}.sub{font-size:12px;color:#87541b;margin-top:3px}.tablehead,.rate{display:grid;grid-template-columns:1.05fr 1fr 1fr;gap:8px;align-items:center}.tablehead{font-size:11px;color:var(--muted);font-weight:700;padding:0 4px 9px}.rate{padding:12px 4px;border-top:1px solid var(--line);font-size:14px}.rate strong{font-size:15px;text-align:right}.rate .gst{text-align:right;color:#1e6848;font-weight:700}.pill{display:inline-block;background:#edf3f8;border-radius:20px;padding:5px 9px;font-size:12px;font-weight:700}.actions{display:flex;gap:10px;margin-top:14px}.actions button{flex:1;padding:13px;border:0;border-radius:11px;font-weight:700;font-size:14px}.share{background:var(--navy);color:white}.reset{background:#edf1f5;color:#34465a}.note{font-size:11px;color:var(--muted);line-height:1.5;text-align:center;padding:4px 12px 18px}.error{color:#b42318;font-size:12px;margin-top:8px;display:none}@media(max-width:360px){.fieldgrid{grid-template-columns:1fr}.amount{font-size:28px}}
+</style></head>
+<body>
+<header class="top"><div class="brand">ADHIRAJ • BUSINESS TOOLS</div><h1>Adhiraj Price Calculator</h1><p>Discount • Special Discount • Markup • GST</p></header>
+<main class="wrap">
+<section class="card"><h2>Enter Product Details</h2><div class="fieldgrid">
+<div class="field"><label for="mrp">MRP (₹)</label><input id="mrp" type="number" min="0" step="0.01" value="200" inputmode="decimal"></div>
+<div class="field"><label for="discount">Discount (%)</label><input id="discount" type="number" min="0" max="100" step="0.01" value="50" inputmode="decimal"></div>
+<div class="field"><label for="special">Special Discount (%)</label><input id="special" type="number" min="0" max="100" step="0.01" value="10" inputmode="decimal"></div>
+<div class="field"><label for="gst">GST (%)</label><input id="gst" type="number" min="0" max="100" step="0.01" value="18" inputmode="decimal"></div>
+</div><div class="result"><small>FINAL PRICE (BEFORE GST / MARKUP)</small><div class="amount" id="final">₹90.00</div><div class="sub" id="saving">Total discount from MRP: ₹110.00</div></div><div class="error" id="error">Enter a valid MRP and percentages between 0 and 100.</div></section>
+<section class="card"><h2>Markup Price & GST</h2><div class="tablehead"><span>Markup</span><span style="text-align:right">Normal Price</span><span style="text-align:right">With GST</span></div><div id="rates"></div><div class="actions"><button class="share" id="share">Share Prices</button><button class="reset" id="reset">Reset</button></div></section>
+<div class="note">Works offline on your phone. GST is calculated on each marked-up price. All displayed amounts are rounded to 2 decimal places.<br>ADHIRAJ PRICE CALCULATOR • Version 1.0</div>
+</main>
+<script>
+const ids=['mrp','discount','special','gst'];
+const el=id=>document.getElementById(id);
+const money=n=>'₹'+(Number.isFinite(n)?n:0).toFixed(2);
+let report='';
+function calculate(){
+  const v={}; ids.forEach(k=>v[k]=Number(el(k).value));
+  const invalid=el('mrp').value==='' || !Number.isFinite(v.mrp) || v.mrp<0 ||
+    ['discount','special','gst'].some(k=>el(k).value==='' || !Number.isFinite(v[k]) || v[k]<0 || v[k]>100);
+  el('error').style.display=invalid?'block':'none';
+  if(invalid){el('rates').innerHTML='';el('final').textContent='—';el('saving').textContent='Check the entered values';report='';return;}
+  const afterDiscount=v.mrp*(1-v.discount/100);
+  const final=afterDiscount*(1-v.special/100);
+  el('final').textContent=money(final);
+  el('saving').textContent='Total discount from MRP: '+money(v.mrp-final);
+  const rows=[];
+  for(let pct=5;pct<=12;pct++){
+    const normal=final*(1+pct/100);
+    const withGst=normal*(1+v.gst/100);
+    rows.push({pct,normal,withGst});
+  }
+  el('rates').innerHTML=rows.map(r=>`<div class="rate"><span><span class="pill">+${r.pct}%</span></span><strong>${money(r.normal)}</strong><span class="gst">${money(r.withGst)}</span></div>`).join('');
+  report=`ADHIRAJ PRICE CALCULATOR\nMRP: ${money(v.mrp)}\nDiscount: ${v.discount}%\nSpecial Discount: ${v.special}%\nFinal Price: ${money(final)}\nGST: ${v.gst}%\n\n`+rows.map(r=>`+${r.pct}%: Normal ${money(r.normal)} | With GST ${money(r.withGst)}`).join('\n');
+  try{localStorage.setItem('adhirajPriceCalculator',JSON.stringify(v));}catch(e){}
+}
+try{const saved=JSON.parse(localStorage.getItem('adhirajPriceCalculator')||'null');if(saved)ids.forEach(k=>{if(saved[k]!==undefined)el(k).value=saved[k];});}catch(e){}
+ids.forEach(k=>el(k).addEventListener('input',calculate));
+el('reset').addEventListener('click',()=>{el('mrp').value='';el('discount').value='0';el('special').value='0';el('gst').value='18';calculate();el('mrp').focus();});
+el('share').addEventListener('click',async()=>{if(!report)return;try{if(navigator.share)await navigator.share({title:'Adhiraj Price Calculator',text:report});else if(navigator.clipboard){await navigator.clipboard.writeText(report);alert('Price details copied.');}else alert(report);}catch(e){}});
+calculate();
+</script></body></html>
